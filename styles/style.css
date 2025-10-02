@@ -5,29 +5,32 @@
 }
 
 body {
+    /* Background and centering */
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
     min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
     color: #e2e8f0;
+    padding: 10px; /* Mobile padding */
 }
 
 .game-container {
     background: rgba(30, 41, 59, 0.95);
     border: 1px solid rgba(148, 163, 184, 0.2);
     border-radius: 24px;
-    padding: 35px;
+    padding: 25px;
     text-align: center;
     max-width: 600px;
     width: 100%;
     backdrop-filter: blur(10px);
+    margin: 0 auto;
 }
 
 .game-title {
-    font-size: 2.8rem;
+    font-size: 2rem; /* Mobile size */
     font-weight: 700;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
     background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
     background-clip: text;
     -webkit-background-clip: text;
@@ -36,25 +39,142 @@ body {
 }
 
 .game-status {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 #status-text {
-    font-size: 1.3rem;
+    font-size: 1.1rem;
     font-weight: 600;
     color: #f1f5f9;
-    padding: 12px 20px;
+    padding: 10px 15px;
     background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(147, 51, 234, 0.15));
     border: 1px solid rgba(59, 130, 246, 0.3);
     border-radius: 12px;
     transition: all 0.3 ease;
 }
 
-/* score board style */
+/* --- Action Buttons (Reset & New Game) --- */
+
+.reset-btn,
+.new-game-btn {
+    border: none;
+    border-radius: 7px; 
+    padding: 10px;
+    color: #e2e8f0; 
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 5px; 
+    width: 45%; /* Allows them to fit side-by-side */
+    display: inline-block;
+    margin-bottom: 10px;
+}
+
+/* Reset Button Style (Dark Blue) */
+.reset-btn {
+    background-color: #4667c3d9; 
+}
+.reset-btn:hover {
+    background-color: #5a7bd9; 
+    box-shadow: 0 0 10px rgba(70, 103, 195, 0.5);
+}
+
+/* New Game Button Style (Accent Gradient) */
+.new-game-btn {
+    background: linear-gradient(90deg, #9471fe, #a78bfa); 
+}
+.new-game-btn:hover {
+    background: linear-gradient(90deg, #9471fe, #a78bfa);
+    box-shadow: 0 0 10px rgba(148, 95, 255, 0.7);
+}
+
+/* --- Game Board --- */
+
+.game-board{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+    background: linear-gradient
+    (135deg, rgba(30,41,59,0.8), 
+    rgba(51,65,85, 0.6));
+    margin: 20px auto;
+    /* Responsive sizing */
+    max-width: 90vw; 
+    width: min(320px, 90vw);
+    aspect-ratio: 1 / 1; 
+    border-radius: 20px;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.5s ease;
+}
+
+/* --- Cells and Markers --- */
+
+.cell{
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1; /* Keep cells square */
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.8rem; 
+    font-weight: 700;
+    transition: all 0.3s ease;
+    
+    /* Default background for UNPLAYED cells */
+    background: #4667c3d9; 
+    color: #e2e8f0;
+}
+
+/* Hover for UNPLAYED cells */
+.cell:hover{
+    box-shadow: 0 0 10px #a78bfa; 
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+}
+
+/* Player X (You) - Dark Blue Background */
+.cell.x {
+    background: #0d47a1; 
+    color: #e2e8f0;
+}
+
+/* Computer O - Purple Background */
+.cell.o {
+    background: #4a148c; 
+    color: #e2e8f0;
+}
+
+/* Disable hover effects on played cells */
+.cell.x:hover,
+.cell.o:hover {
+    box-shadow: none; 
+    cursor: default;
+    /* Ensure color stays the same */
+    background: #0d47a1; 
+}
+.cell.o:hover {
+     background: #4a148c; 
+}
+
+/* Winning Cells Highlight */
+.cell.winner {
+    background: #10b981 !important; 
+    transform: scale(1.05);
+    box-shadow: 0 0 20px #10b981;
+    transition: all 0.5s ease-in-out;
+}
+
+/* --- Score Board --- */
 .score-board{
     display: flex;
     justify-content: space-between;
-    padding: 20px;
+    padding: 15px; 
     background: linear-gradient
     (135deg, rgba(30,41,59,0.8), 
     rgba(51,65,85, 0.6));
@@ -65,19 +185,20 @@ body {
 .score-item {
     text-align: center;
     font-weight: 600;
+    flex-basis: 30%; 
 }
 
 .score-item span:first-child{
     display: block;
-    font-size: 0.95rem;
+    font-size: 0.8rem; 
     color: #94a3b8;
-    margin-bottom: 8px;
+    margin-bottom: 5px; 
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 
 .score-item span:last-child{
-    font-size: 1.8rem;
+    font-size: 1.5rem; 
     font-weight: bold;
     background: linear-gradient(135deg, #60a5fa, #a78bfa);
     background-clip: text;
@@ -86,36 +207,42 @@ body {
     margin-bottom: 8px;
 }
 
-.game-board{
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    gap: 10px;
-    padding: 12px;
-    background: linear-gradient
-    (135deg, rgba(30,41,59,0.8), 
-    rgba(51,65,85, 0.6));
-    margin: 25px auto;
-    max-width: 320px;
-    border-radius: 20px;
-    align-items: center;
-    justify-content: center;
-}
 
-.cell{
-    width: 100px;
-    height: 100px;
-    border-radius: 10px;
-    border: none;
-    cursor: pointer;
-    justify-content: center;
-    align-items: center;
-    font-size: 2rem;
-    transition: all 1 ease;
-    background: #4667c3d9;
-}
+/* --- Media Query for Larger Screens (Tablet/Desktop) --- */
+@media (min-width: 500px) {
+    .game-container {
+        padding: 35px; 
+    }
+    
+    .game-title {
+        font-size: 2.8rem; 
+    }
 
-.cell:hover{
-    box-shadow: 0 0 15px #a78bfa;
-    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    #status-text {
+        font-size: 1.3rem; 
+    }
+    
+    .score-item span:first-child{
+        font-size: 0.95rem; 
+    }
+
+    .score-item span:last-child{
+        font-size: 1.8rem; 
+    }
+
+    .game-board {
+        max-width: 320px; 
+        width: 320px;
+        gap: 10px;
+        padding: 12px;
+        margin: 25px auto;
+    }
+
+    .cell {
+        font-size: 2rem; 
+    }
+
+    .cell:hover{
+        box-shadow: 0 0 15px #a78bfa; 
+    }
 }

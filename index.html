@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="./styles/style.css">
 </head>
 
-<body>
+<body style="height: 100vh;">
     <div class="game-container">
         <h1 class="game-title">Tic-Tac-Toe</h1>
 
@@ -17,11 +17,14 @@
         </div>
 
         <!-- 3x3 game board -->
-         <div class="game-board" id="gameBoard">
+        <div class="game-board" id="gameBoard">
             <!-- Grid cells will be created dynamically -->
-         </div>
+        </div>
 
-         <div class="score-board">
+        <button class="reset-btn" id="resetBtn" onclick="resetGame();">Reset</button>
+        <button class="new-game-btn" id="newGameBtn">New Game</button>
+
+        <div class="score-board">
             <div class="score-item">
                 <span>You (X)</span>
                 <span id="playerScore">0</span>
@@ -34,7 +37,7 @@
                 <span>Draw</span>
                 <span id="drawScore">0</span>
             </div>
-         </div>
+        </div>
     </div>
 
     <script src="./scripts/script.js"></script>
