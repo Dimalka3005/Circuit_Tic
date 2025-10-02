@@ -8,17 +8,15 @@
     <link rel="stylesheet" href="./styles/style.css">
 </head>
 
-<body style="height: 100vh;">
+<body style="height: 100vh; width: 100%;">
     <div class="game-container">
-        <h1 class="game-title">Tic-Tac-Toe</h1>
 
         <div class="game-status">
             <p id="status-text">Your Turn</p>
         </div>
 
-        <!-- 3x3 game board -->
         <div class="game-board" id="gameBoard">
-            <!-- Grid cells will be created dynamically -->
+
         </div>
 
         <button class="reset-btn" id="resetBtn" onclick="resetGame();">Reset</button>
@@ -37,8 +35,27 @@
                 <span>Draw</span>
                 <span id="drawScore">0</span>
             </div>
+            <div class="score-board">
+                <div class="score-item" style="flex-basis: 100%;">
+                    <span>Match Best Score (You)</span>
+                    <span id="bestScore">0</span>
+                </div>
+            </div>
         </div>
     </div>
+
+    <div id="gameOverModal" class="modal-backdrop">
+        <div class="modal-content">
+            <h2 id="modalTitle" class="modal-title">Match Over!</h2>
+            <p id="modalMessage" class="modal-message"></p>
+            <button id="modalNewGameBtn" class="new-game-btn">Play Another Match</button>
+        </div>
+    </div>
+
+    <audio id="playerClickSound" src="./sounds/click_player.mp3" preload="auto"></audio>
+    <audio id="computerClickSound" src="./sounds/click_computer.mp3" preload="auto"></audio>
+    <audio id="winSound" src="./sounds/win.mp3" preload="auto"></audio>
+    <audio id="lossDrawSound" src="./sounds/loss.mp3" preload="auto"></audio>
 
     <script src="./scripts/script.js"></script>
 </body>

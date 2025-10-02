@@ -5,15 +5,88 @@ const playerScore = document.getElementById('playerScore');
 const computerScore = document.getElementById('computerScore');
 const drawScore = document.getElementById('drawScore');
 const resetBtn = document.getElementById('resetBtn');
+const newGameBtn = document.getElementById('newGameBtn');
+
+// Score and Modal Elements
+const bestScoreElement = document.getElementById('bestScore'); 
+const gameOverModal = document.getElementById('gameOverModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalMessage = document.getElementById('modalMessage');
+const modalNewGameBtn = document.getElementById('modalNewGameBtn');
+
+// Audio Elements for distinct sounds
+const playerClickSound = document.getElementById('playerClickSound');
+const computerClickSound = document.getElementById('computerClickSound');
+const winSound = document.getElementById('winSound');
+const lossDrawSound = document.getElementById('lossDrawSound');
+
+// Game Constants
+const FINAL_WIN_SCORE = 21;
+const SCORE_STORAGE_KEY = 'tictactoeScores';
+const BEST_SCORE_KEY = 'tictactoeBestScore';
 
 //Game State variable
-let board = []; //2D array to represent game board
-let currentPlayer = 'X' //Track current player (X-human O-computer)
-let gameActive = true; //track if game is sill active
+let board = []; 
+let currentPlayer = 'X'
+let gameActive = true; 
 let scores = {
     player: 0,
     computer: 0,
     draws: 0
+}
+let currentBestScore = 0; 
+
+
+/**
+ * Loads scores from local storage and updates the display.
+ */
+function loadScores() {
+    // Load Round Scores
+    const storedScores = localStorage.getItem(SCORE_STORAGE_KEY);
+    if (storedScores) {
+        scores = JSON.parse(storedScores);
+        playerScore.textContent = scores.player;
+        computerScore.textContent = scores.computer;
+        drawScore.textContent = scores.draws;
+    }
+
+    // Load Best Match Score
+    const storedBestScore = localStorage.getItem(BEST_SCORE_KEY);
+    // Use stored value, or default to 0 if it's null/undefined/invalid
+    currentBestScore = parseInt(storedBestScore) || 0; 
+    bestScoreElement.textContent = currentBestScore;
+}
+
+/**
+ * Saves the current round scores to local storage.
+ */
+function saveScores() {
+    localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(scores));
+}
+
+/**
+ * Checks if the player's score is a new match best score and saves it.
+ */
+function updateBestScore(finalPlayerScore) {
+    // Comparison is safe because currentBestScore is guaranteed to be a number (0 or loaded value)
+    if (finalPlayerScore > currentBestScore) {
+        currentBestScore = finalPlayerScore;
+        // Store as a string
+        localStorage.setItem(BEST_SCORE_KEY, currentBestScore.toString());
+        bestScoreElement.textContent = currentBestScore;
+    }
+}
+
+/**
+ * Helper function to play sound
+ */
+function playSound(audioElement) {
+    if (audioElement) {
+        // Stop and rewind before playing to allow rapid playback
+        audioElement.pause();
+        audioElement.currentTime = 0;
+        audioElement.play().catch(e => console.error("Audio play failed:", e));
+    }
 }
 
 function initializeGame() {
@@ -23,9 +96,13 @@ function initializeGame() {
         ['', '', '']
     ];
 
-    currentPlayer = 'X' //human always start
+    currentPlayer = 'X';
     gameActive = true;
     statusText.textContent = 'Your Turn';
+
+    document.querySelectorAll('.cell').forEach(cell => {
+        cell.classList.remove('winner');
+    });
 
     createBoard();
 }
@@ -36,13 +113,12 @@ function initializeGame() {
 function createBoard() {
     gameBoard.innerHTML = '';
 
-    //create 3x3 grid 9 cells
     for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 3; col++) {
             const cell = document.createElement('button');
             cell.classList.add('cell');
-            cell.dataset.row = row; //store row position
-            cell.dataset.col = col; //store column position
+            cell.dataset.row = row; 
+            cell.dataset.col = col; 
 
             cell.addEventListener('click', () =>
                 handleCellClick(row, col, cell));
@@ -56,15 +132,16 @@ function handleCellClick(row, col, cell) {
     if (board[row][col] !== '' || !gameActive || currentPlayer !== 'X') {
         return;
     }
+    
+    // Play the PLAYER click sound
+    playSound(playerClickSound);
 
     makeMove(row, col, cell, 'X');
 
-    // check if game ended after human move
     if (checkEndGame()) {
         return;
     }
 
-    //switch to computer turn
     currentPlayer = 'O';
     statusText.textContent = 'Computer thinking...';
 
@@ -76,36 +153,33 @@ function handleCellClick(row, col, cell) {
 }
 
 function makeMove(row, col, cellElement, player) {
-    board[row][col] = player; //update board array
-    cellElement.textContent = player; //add visual display
-    // The class will be 'x' for player and 'o' for computer, allowing CSS to set colors
+    board[row][col] = player; 
+    cellElement.textContent = player; 
     cellElement.classList.add(player.toLowerCase()); 
     cellElement.classList.add('animate');
     cellElement.disabled = true;
 }
 
+// --- Simplified AI Logic ---
 function computerMove() {
     if (!gameActive) {
         return;
     }
 
-    /**
-     * 1- try to win
-     * 2. try to block player winning
-     * 3. take center if available
-     * 4. take random available post
-     */
-
-    let move = findWinningMove('O') ||
+    let move = 
+        findWinningMove('O') ||
         findWinningMove('X') ||
         getCenterMove() ||
         getRandomMove();
 
     if (move) {
-        // Query for the specific cell element
         const cellElement = document.querySelector
             (`[data-row="${move.row}"][data-col="${move.col}"]`);
+            
         makeMove(move.row, move.col, cellElement, 'O');
+
+        // Play the COMPUTER click sound
+        playSound(computerClickSound); 
 
         if (checkEndGame()) {
             return;
@@ -116,29 +190,24 @@ function computerMove() {
     }
 }
 
-// NOTE: I've corrected a logical error in your original findWinningMove function.
-// The 'return null' was inside the inner loop, causing it to only check the first row.
 function findWinningMove(player) {
     for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 3; col++) {
             if (board[row][col] === '') {
-                //tempratily place the player symbol
                 board[row][col] = player;
 
                 if (checkWinner()) {
-                    board[row][col] = ''; // Reset the board state
+                    board[row][col] = ''; 
                     return { row, col };
                 }
 
-                board[row][col] = ''; // Reset the board state
+                board[row][col] = ''; 
             }
         }
     }
-    return null; // Return null only after checking all cells
+    return null;
 }
 
-
-//to take the center position
 function getCenterMove() {
     if (board[1][1] === '') {
         return { row: 1, col: 1 };
@@ -150,7 +219,6 @@ function getCenterMove() {
 function getRandomMove() {
     const availableMoves = [];
 
-    //find all empty cells
     for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 3; col++) {
             if (board[row][col] === '') {
@@ -159,7 +227,6 @@ function getRandomMove() {
         }
     }
 
-    // NOTE: I moved the draw check logic outside the loops
     if (availableMoves.length > 0) {
         const randomIndex =
             Math.floor(Math.random() * availableMoves.length);
@@ -168,42 +235,36 @@ function getRandomMove() {
     
     return null;
 }
+// --- End Simplified AI Logic ---
+
 
 function checkWinner() {
-    //The logic here is sound and is kept as-is.
-    //check rows
+    // Check rows
     for (let row = 0; row < 3; row++) {
-        if (board[row][0] !== '' &&
-            board[row][0] === board[row][1] &&
-            board[row][1] === board[row][2]
-        )
+        if (board[row][0] && board[row][0] === board[row][1] && board[row][1] === board[row][2])
             return board[row][0];
     }
 
-    //check columns
+    // Check columns
     for (let col = 0; col < 3; col++) {
-        if (board[0][col] !== '' &&
-            board[0][col] === board[1][col] &&
-            board[1][col] === board[2][col]
-        )
+        if (board[0][col] && board[0][col] === board[1][col] && board[1][col] === board[2][col])
             return board[0][col];
     }
 
-    //check diagonal 
-    if (board[0][0] !== '' &&
-        board[0][0] === board[1][1] &&
-        board[1][1] === board[2][2]) {
+    // Check diagonals
+    if (board[0][0] && board[0][0] === board[1][1] && board[1][1] === board[2][2]) {
         return board[0][0];
     }
-    if (board[0][2] !== '' &&
-        board[0][2] === board[1][1] &&
-        board[1][1] === board[2][0]) {
+    if (board[0][2] && board[0][2] === board[1][1] && board[1][1] === board[2][0]) {
         return board[0][2];
     }
 
-    return null;//no winner found
+    return null;
 }
 
+/**
+ * Checks for single-round win or draw, updates scores, and handles match-win condition.
+ */
 function checkEndGame() {
     const winner = checkWinner();
 
@@ -211,29 +272,44 @@ function checkEndGame() {
         gameActive = false;
         highlightWinningCells();
 
+        let message = '';
         if (winner === 'X') {
-            statusText.textContent = 'You win! 🥇'
+            message = 'You win the round!'
             scores.player++;
             playerScore.textContent = scores.player;
+            playSound(winSound); 
         } else {
-            statusText.textContent = 'Computer win! 💻'
+            message = 'Computer wins the round!'
             scores.computer++;
             computerScore.textContent = scores.computer;
+            playSound(lossDrawSound); 
         }
         
-        // AUTORESET: Wait 2 seconds and reset the game
-        setTimeout(resetGame, 2000); 
+        statusText.textContent = message;
+        saveScores();
+
+        // Check for MATCH WIN
+        if (scores.player >= FINAL_WIN_SCORE || scores.computer >= FINAL_WIN_SCORE) {
+            handleMatchWin(winner);
+        } else {
+            // AUTORESET for next round
+            setTimeout(resetGame, 2000); 
+        }
         return true;
     }
     
-    //check for draw , board is full
+    // Check for draw
     if (isGameBoardFull()) {
         gameActive = false;
-        statusText.textContent = "It's a Draw! 🤝";
+        statusText.textContent = "It's a Draw!";
         scores.draws++;
         drawScore.textContent = scores.draws;
+        
+        playSound(lossDrawSound); 
 
-        // AUTORESET: Wait 2 seconds and reset the game
+        saveScores();
+
+        // AUTORESET for next round
         setTimeout(resetGame, 2000);
         return true;
     }
@@ -241,8 +317,46 @@ function checkEndGame() {
     return false;
 }
 
+/**
+ * Handles the end of the entire match using the modal
+ */
+function handleMatchWin(roundWinner) {
+    let finalTitle = '';
+    let finalMessage = '';
+    
+    updateBestScore(scores.player);
+
+    if (roundWinner === 'X') {
+        finalTitle = 'MATCH WINNER!';
+        playSound(winSound);
+        finalMessage = 
+            `You claimed victory by being the first to reach ${FINAL_WIN_SCORE} points!
+            \nFinal Score: You ${scores.player} - Computer ${scores.computer}`;
+    } else {
+        finalTitle = 'MATCH LOST';
+        playSound(lossDrawSound);
+        finalMessage = 
+            `The Computer was the first to reach ${FINAL_WIN_SCORE} points.
+            \nFinal Score: You ${scores.player} - Computer ${scores.computer}`;
+    }
+    
+    // Set content and show the modal
+    modalTitle.textContent = finalTitle;
+    modalMessage.textContent = finalMessage;
+    gameBoard.style.opacity = '0';
+    setTimeout(() => {
+        gameOverModal.classList.add('is-visible');
+    }, 1000);
+}
+
+// Function called by the modal button
+function hideModalAndStartNewGame() {
+    gameOverModal.classList.remove('is-visible');
+    startNewGame();
+}
+
+
 function resetGame() {
-    // Optional: Hide/fade the board during reset for a clean transition
     gameBoard.style.opacity = '0.5' 
 
     setTimeout(() => {
@@ -251,34 +365,29 @@ function resetGame() {
     }, 500);
 }
 
-// NEW FUNCTION: Starts a new game and resets scores
 function startNewGame() {
+    // Reset ALL scores for a new match
     scores = {
         player: 0,
         computer: 0,
         draws: 0
     };
+    
     playerScore.textContent = scores.player;
     computerScore.textContent = scores.computer;
     drawScore.textContent = scores.draws;
+    saveScores(); 
+    
     resetGame();
 }
 
 function isGameBoardFull() {
-    for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-            if (board[row][col] === '') { return false }
-        }
-    }
-    return true;
+    return board.every(row => row.every(cell => cell !== ''));
 }
 
-//Highlight the winning cells with animation
 function highlightWinningCells() {
-    // Get all cells
     const cells = Array.from(gameBoard.children);
     
-    // Simplified logic for finding the winning line coordinates
     const winningLines = [
         // Rows
         [{r: 0, c: 0}, {r: 0, c: 1}, {r: 0, c: 2}],
@@ -296,13 +405,9 @@ function highlightWinningCells() {
     for (const line of winningLines) {
         const [a, b, c] = line;
         const valA = board[a.r][a.c];
-        const valB = board[b.r][b.c];
-        const valC = board[c.r][c.c];
-
-        if (valA && valA === valB && valA === valC) {
-            // Found a winning line, highlight the cells
+        
+        if (valA && valA === board[b.r][b.c] && valA === board[c.r][c.c]) {
             for (const {r, c} of line) {
-                // Find the cell element using its data attributes
                 const cell = cells.find(
                     (cell) => 
                         parseInt(cell.dataset.row) === r && 
@@ -315,14 +420,12 @@ function highlightWinningCells() {
             return;
         }
     }
-
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    loadScores();
     initializeGame();
-    // Use the existing reset button to manually trigger a reset
     resetBtn.addEventListener('click', resetGame);
-
-    // Use the existing new game button to manually trigger a new game
-    newGameBtn.addEventListener('click', startNewGame); 
+    newGameBtn.addEventListener('click', startNewGame);
+    modalNewGameBtn.addEventListener('click', hideModalAndStartNewGame);
 });
