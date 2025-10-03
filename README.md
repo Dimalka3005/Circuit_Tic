@@ -16,7 +16,8 @@ Here are a screenshot of the game :
 
 Demo : https://dimalka3005.github.io/Circuit_Tic
 
-[Example gameplay screenshot](./screenshots/game_view.png)  
+### Game Screen
+![Game Screen](./screenshots/game_view.png)
 
 ---
 
